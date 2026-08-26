@@ -14,6 +14,8 @@ export type PrintJobPayload = {
     notes?: string | null;
     unit_price?: number;
     line_total?: number;
+    quantity_label?: string;
+    price_unit_grams?: number;
   }>;
 };
 
@@ -33,7 +35,10 @@ export function renderCustomerReceipt(payload: PrintJobPayload): string {
   // Items
   for (const item of payload.items) {
     out += `${item.name}\n`;
-    const qtyLine = `  ${item.qty} x ${item.unit_price?.toFixed(2)}`;
+    const priceUnit = item.price_unit_grams === 1000 ? "kg" : `${item.price_unit_grams ?? 1000}g`;
+    const qtyLine = item.quantity_label
+      ? `  ${item.quantity_label} @ ${item.unit_price?.toFixed(2)}/${priceUnit}`
+      : `  ${item.qty} x ${item.unit_price?.toFixed(2)}`;
     const totalStr = item.line_total?.toFixed(2) ?? "0.00";
 
     // Calculate padding
@@ -76,7 +81,7 @@ export function renderKitchenTicket(payload: PrintJobPayload): string {
   out += "==============================\n\n";
 
   for (const item of payload.items) {
-    out += `[${item.qty}] ${item.name}\n`;
+    out += `[${item.quantity_label ?? item.qty}] ${item.name}\n`;
     if (item.notes) {
       out += `    Note: ${item.notes}\n`;
     }

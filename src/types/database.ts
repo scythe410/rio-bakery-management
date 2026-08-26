@@ -454,7 +454,9 @@ export type Database = {
           menu_number: number
           name: string
           price: number
+          price_unit_grams: number | null
           requires_kitchen_prep: boolean
+          sold_by_weight: boolean
           sort_order: number
           tax_category: Database["public"]["Enums"]["tax_category"]
         }
@@ -470,7 +472,9 @@ export type Database = {
           menu_number: number
           name: string
           price: number
+          price_unit_grams?: number | null
           requires_kitchen_prep?: boolean
+          sold_by_weight?: boolean
           sort_order?: number
           tax_category?: Database["public"]["Enums"]["tax_category"]
         }
@@ -486,7 +490,9 @@ export type Database = {
           menu_number?: number
           name?: string
           price?: number
+          price_unit_grams?: number | null
           requires_kitchen_prep?: boolean
+          sold_by_weight?: boolean
           sort_order?: number
           tax_category?: Database["public"]["Enums"]["tax_category"]
         }
@@ -516,6 +522,7 @@ export type Database = {
           notes: string | null
           order_id: string
           qty: number
+          quantity_label_snapshot: string | null
           requires_kitchen_prep: boolean
           tax_category: Database["public"]["Enums"]["tax_category"]
           unit_price: number
@@ -528,6 +535,7 @@ export type Database = {
           notes?: string | null
           order_id: string
           qty: number
+          quantity_label_snapshot?: string | null
           requires_kitchen_prep: boolean
           tax_category: Database["public"]["Enums"]["tax_category"]
           unit_price: number
@@ -540,6 +548,7 @@ export type Database = {
           notes?: string | null
           order_id?: string
           qty?: number
+          quantity_label_snapshot?: string | null
           requires_kitchen_prep?: boolean
           tax_category?: Database["public"]["Enums"]["tax_category"]
           unit_price?: number
@@ -561,6 +570,51 @@ export type Database = {
           },
         ]
       }
+      order_edits: {
+        Row: {
+          after_snapshot: Json
+          before_snapshot: Json
+          business_id: string
+          created_at: string
+          edited_by: string | null
+          id: string
+          order_id: string
+        }
+        Insert: {
+          after_snapshot: Json
+          before_snapshot: Json
+          business_id: string
+          created_at?: string
+          edited_by?: string | null
+          id?: string
+          order_id: string
+        }
+        Update: {
+          after_snapshot?: Json
+          before_snapshot?: Json
+          business_id?: string
+          created_at?: string
+          edited_by?: string | null
+          id?: string
+          order_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_edits_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_edits_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
           business_id: string
@@ -572,6 +626,7 @@ export type Database = {
           daily_seq: number
           discount_amount: number
           discount_reason: string | null
+          edit_count: number
           id: string
           order_day: string
           order_number: string
@@ -584,6 +639,7 @@ export type Database = {
           subtotal: number
           tax_amount: number
           total: number
+          updated_at: string | null
           void_reason: string | null
           voided_at: string | null
         }
@@ -597,6 +653,7 @@ export type Database = {
           daily_seq: number
           discount_amount?: number
           discount_reason?: string | null
+          edit_count?: number
           id?: string
           order_day: string
           order_number: string
@@ -609,6 +666,7 @@ export type Database = {
           subtotal?: number
           tax_amount?: number
           total?: number
+          updated_at?: string | null
           void_reason?: string | null
           voided_at?: string | null
         }
@@ -622,6 +680,7 @@ export type Database = {
           daily_seq?: number
           discount_amount?: number
           discount_reason?: string | null
+          edit_count?: number
           id?: string
           order_day?: string
           order_number?: string
@@ -634,6 +693,7 @@ export type Database = {
           subtotal?: number
           tax_amount?: number
           total?: number
+          updated_at?: string | null
           void_reason?: string | null
           voided_at?: string | null
         }
@@ -935,6 +995,7 @@ export type Database = {
     }
     Functions: {
       create_order: { Args: { payload: Json }; Returns: Json }
+      update_order: { Args: { p_order_id: string; payload: Json }; Returns: Json }
       current_business_id: { Args: never; Returns: string }
       current_counter_id: { Args: never; Returns: string }
       current_counter_kind: {

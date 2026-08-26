@@ -6,6 +6,7 @@ import type { Database } from "@/types/database";
 export type CreateOrderLine = {
   menuItemId: string;
   qty: number;
+  weightGrams?: number;
   notes?: string;
 };
 
@@ -74,6 +75,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
       items: input.items.map((line) => ({
         menu_item_id: line.menuItemId,
         qty: line.qty,
+        weight_grams: line.weightGrams,
         notes: line.notes || null,
       })),
     },
@@ -110,9 +112,37 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
 
 export type VoidOrderResult = { ok: true } | { ok: false; error: string };
 
+export type UpdateOrderResult = { ok: true; total: number } | { ok: false; error: string };
+
 /**
- * Wraps void_order (owner/manager only — enforced inside the RPC itself,
- * not just by hiding the button; see 20260727054744_fix_void_order_role_check.sql).
+ * Corrects a same-day order through the transactional update_order RPC.
+ * Authorization, catalog pricing, stock, loyalty, and the audit snapshot are
+ * all enforced in Postgres; client totals are never accepted.
+ */
+export async function updateOrder(
+  orderId: string,
+  items: CreateOrderLine[],
+): Promise<UpdateOrderResult> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("update_order", {
+    p_order_id: orderId,
+    payload: {
+      items: items.map((line) => ({
+        menu_item_id: line.menuItemId,
+        qty: line.qty,
+        weight_grams: line.weightGrams,
+        notes: line.notes || null,
+      })),
+    },
+  });
+
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, total: Number((data as { total: number }).total) };
+}
+
+/**
+ * Wraps void_order (owner/manager or staff at the order's counter — enforced
+ * inside the RPC itself, not just by hiding the button).
  * Never a hard delete: flips status to voided and reverses stock movements.
  */
 export async function voidOrder(orderId: string, reason: string): Promise<VoidOrderResult> {

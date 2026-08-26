@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, ChevronRight, Plus, Pencil, X, ImagePlus, ChefHat } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { createClient } from "@/lib/supabase/client";
 import { fetchMenuItemRecipe } from "@/lib/menu-detail";
 import {
@@ -126,6 +127,8 @@ type DraftItem = {
   tax_category: TaxKey;
   available: boolean;
   image_url: string | null;
+  sold_by_weight: boolean;
+  price_unit_grams: number | null;
 };
 
 const EMPTY_DRAFT: DraftItem = {
@@ -138,6 +141,8 @@ const EMPTY_DRAFT: DraftItem = {
   tax_category: "standard",
   available: true,
   image_url: null,
+  sold_by_weight: false,
+  price_unit_grams: null,
 };
 
 function ItemForm({
@@ -149,6 +154,7 @@ function ItemForm({
   onChange: (v: DraftItem) => void;
   categories: MenuCategory[];
 }) {
+  const { t } = useTranslation();
   const set = (patch: Partial<DraftItem>) => onChange({ ...value, ...patch });
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -285,6 +291,37 @@ function ItemForm({
         </div>
       </Field>
 
+      <div className="flex items-center justify-between rounded-[18px] bg-neutral-100 px-4 py-3">
+        <div>
+          <div className="text-sm font-medium">{t("Sell by loose weight")}</div>
+          <div className="text-xs text-neutral-500">
+            {t("Price proportionally from a weighed amount.")}
+          </div>
+        </div>
+        <Toggle
+          on={value.sold_by_weight}
+          onChange={(soldByWeight) =>
+            set({
+              sold_by_weight: soldByWeight,
+              price_unit_grams: soldByWeight ? (value.price_unit_grams ?? 1000) : null,
+            })
+          }
+        />
+      </div>
+
+      {value.sold_by_weight && (
+        <Field label={t("Grams covered by the listed price")}>
+          <input
+            type="number"
+            min={1}
+            step="1"
+            className={inputCls}
+            value={value.price_unit_grams ?? 1000}
+            onChange={(event) => set({ price_unit_grams: Number(event.target.value) || 1000 })}
+          />
+        </Field>
+      )}
+
       <Field label="Photo">
         <button
           type="button"
@@ -412,6 +449,8 @@ function EditDrawerContent({
     tax_category: item.tax_category as TaxKey,
     available: item.available,
     image_url: item.image_url ?? null,
+    sold_by_weight: item.sold_by_weight,
+    price_unit_grams: item.price_unit_grams,
   });
   const [recipe, setRecipe] = useState<RecipeLine[]>([]);
   const [loadingRecipe, setLoadingRecipe] = useState(true);
@@ -445,6 +484,8 @@ function EditDrawerContent({
       taxCategory: draft.tax_category,
       available: draft.available,
       imageUrl: draft.image_url,
+      soldByWeight: draft.sold_by_weight,
+      priceUnitGrams: draft.price_unit_grams,
     });
     if (!result.ok) {
       setError(result.error ?? "Failed to save.");
@@ -630,6 +671,8 @@ function AddModal({
       taxCategory: draft.tax_category,
       available: draft.available,
       imageUrl: null,
+      soldByWeight: draft.sold_by_weight,
+      priceUnitGrams: draft.price_unit_grams,
     });
     if (!result.ok) {
       setError(result.error ?? "Failed to create item.");

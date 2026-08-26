@@ -13,11 +13,14 @@ import { fetchOrderDetail, type OrderDetail } from "@/lib/order-detail";
 import { voidOrder } from "@/lib/actions/orders";
 import { reprintJob } from "@/lib/actions/print";
 import { useTranslation } from "react-i18next";
+import type { PosMenuItem } from "@/lib/queries/menu";
+import { OrderEditForm } from "./OrderEditForm";
 
 type OrderDetailDrawerProps = {
   orderId: string | null;
   canVoid: boolean;
   counterId: string | null;
+  menuItems: PosMenuItem[];
   onClose: () => void;
 };
 
@@ -25,6 +28,7 @@ export function OrderDetailDrawer({
   orderId,
   canVoid,
   counterId,
+  menuItems,
   onClose,
 }: OrderDetailDrawerProps) {
   const { t } = useTranslation();
@@ -42,6 +46,7 @@ export function OrderDetailDrawer({
             orderId={orderId}
             canVoid={canVoid}
             counterId={counterId}
+            menuItems={menuItems}
           />
         )}
       </SheetContent>
@@ -58,10 +63,12 @@ function OrderDetailContent({
   orderId,
   canVoid,
   counterId,
+  menuItems,
 }: {
   orderId: string;
   canVoid: boolean;
   counterId: string | null;
+  menuItems: PosMenuItem[];
 }) {
   const { t } = useTranslation();
   const [detail, setDetail] = useState<OrderDetail | null>(null);
@@ -70,6 +77,7 @@ function OrderDetailContent({
   const [voidReason, setVoidReason] = useState("");
   const [voidError, setVoidError] = useState<string | null>(null);
   const [previewJob, setPreviewJob] = useState<OrderDetail["printJobs"][number] | null>(null);
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -145,7 +153,7 @@ function OrderDetailContent({
             >
               <div>
                 <p className="text-body-sm text-ink">
-                  {formatQty(item.qty)} × {item.name}
+                  {item.quantityLabel ?? formatQty(item.qty)} × {item.name}
                 </p>
                 {item.notes && <p className="text-micro text-ink-2">{item.notes}</p>}
               </div>
@@ -188,6 +196,24 @@ function OrderDetailContent({
         payload={previewJob?.payload}
         onClose={() => setPreviewJob(null)}
       />
+
+      {(canVoid || detail.counter?.id === counterId) &&
+        detail.status === "completed" &&
+        (editing ? (
+          <OrderEditForm
+            detail={detail}
+            menuItems={menuItems}
+            onCancel={() => setEditing(false)}
+            onSaved={async () => {
+              setEditing(false);
+              await refresh();
+            }}
+          />
+        ) : (
+          <Button variant="outline" onClick={() => setEditing(true)}>
+            {t("Edit order")}
+          </Button>
+        ))}
 
       {(canVoid || detail.counter?.id === counterId) && detail.status !== "voided" && (
         <div className="border-line flex flex-col gap-2 border-t pt-4">

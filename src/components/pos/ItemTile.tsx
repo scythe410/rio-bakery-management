@@ -35,7 +35,12 @@ export function ItemTile({ item, qtyInCart, onAdd }: ItemTileProps) {
         {/* Three lines keep long size qualifiers visible without making every
             card a different height. */}
         <span className="text-body-sm text-ink line-clamp-3 font-medium">{item.name}</span>
-        <span className="text-num text-ink-2">{formatLKR(item.price)}</span>
+        <span className="text-num text-ink-2">
+          {formatLKR(item.price)}
+          {item.sold_by_weight && item.price_unit_grams
+            ? ` / ${item.price_unit_grams === 1000 ? "kg" : `${item.price_unit_grams} g`}`
+            : ""}
+        </span>
       </span>
     </button>
   );

@@ -13,6 +13,7 @@ import type { OrderListRow, OrdersFilter } from "@/lib/queries/orders";
 import type { ActiveCounter } from "@/lib/queries/counters";
 import type { Database } from "@/types/database";
 import { OrderDetailDrawer } from "./OrderDetailDrawer";
+import type { PosMenuItem } from "@/lib/queries/menu";
 
 type OrdersListProps = {
   initialOrders: OrderListRow[];
@@ -20,6 +21,7 @@ type OrdersListProps = {
   counters: ActiveCounter[];
   canVoid: boolean;
   counterId: string | null;
+  menuItems: PosMenuItem[];
 };
 
 const STATUS_VARIANT: Record<string, "default" | "secondary" | "destructive"> = {
@@ -68,6 +70,7 @@ export function OrdersList({
   counters,
   canVoid,
   counterId,
+  menuItems,
 }: OrdersListProps) {
   // `initialOrders` only ever changes when the parent remounts this
   // component with a new `key` (see page.tsx) after a filter change, so a
@@ -168,6 +171,7 @@ export function OrdersList({
         orderId={selectedOrderId}
         canVoid={canVoid}
         counterId={counterId}
+        menuItems={menuItems}
         onClose={() => setSelectedOrderId(null)}
       />
     </div>

@@ -36,6 +36,8 @@ export type MenuItemInput = {
   availabilitySchedule: MenuSchedule;
   requiresKitchenPrep: boolean;
   taxCategory: TaxCategory;
+  soldByWeight: boolean;
+  priceUnitGrams: number | null;
 };
 
 export type MenuItemResult = { ok: true; id: string } | { ok: false; error: string };
@@ -60,6 +62,8 @@ export async function createMenuItem(input: MenuItemInput): Promise<MenuItemResu
     availability_schedule: input.availabilitySchedule,
     requires_kitchen_prep: input.requiresKitchenPrep,
     tax_category: input.taxCategory,
+    sold_by_weight: input.soldByWeight,
+    price_unit_grams: input.soldByWeight ? input.priceUnitGrams : null,
   };
   const { data, error } = await supabase
     .from("menu_items")
@@ -83,6 +87,8 @@ export async function updateMenuItem(id: string, input: MenuItemInput): Promise<
     availability_schedule: input.availabilitySchedule,
     requires_kitchen_prep: input.requiresKitchenPrep,
     tax_category: input.taxCategory,
+    sold_by_weight: input.soldByWeight,
+    price_unit_grams: input.soldByWeight ? input.priceUnitGrams : null,
   };
   const { error } = await supabase
     .from("menu_items")

@@ -7,6 +7,8 @@ export type CartMenuItem = {
   price: number;
   mainCategory?: MenuMainCategory;
   requiresKitchenPrep: boolean;
+  soldByWeight: boolean;
+  priceUnitGrams: number | null;
 };
 
 export type CartLine = {
@@ -16,6 +18,8 @@ export type CartLine = {
   mainCategory?: MenuMainCategory;
   requiresKitchenPrep: boolean;
   qty: number;
+  weightGrams: number | null;
+  priceUnitGrams: number | null;
   notes: string;
 };
 
@@ -27,6 +31,7 @@ export type CartAction =
   | { type: "add"; item: CartMenuItem }
   | { type: "increment"; menuItemId: string }
   | { type: "decrement"; menuItemId: string }
+  | { type: "setWeight"; menuItemId: string; weightGrams: number }
   | { type: "setNotes"; menuItemId: string; notes: string }
   | { type: "remove"; menuItemId: string }
   | { type: "clear" };
@@ -43,6 +48,7 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
     case "add": {
       const existing = state.lines.find((line) => line.menuItemId === action.item.id);
       if (existing) {
+        if (existing.weightGrams !== null) return state;
         return {
           lines: state.lines.map((line) =>
             line.menuItemId === action.item.id ? { ...line, qty: line.qty + 1 } : line,
@@ -59,6 +65,8 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
             mainCategory: action.item.mainCategory,
             requiresKitchenPrep: action.item.requiresKitchenPrep,
             qty: 1,
+            weightGrams: action.item.soldByWeight ? action.item.priceUnitGrams : null,
+            priceUnitGrams: action.item.priceUnitGrams,
             notes: "",
           },
         ],
@@ -84,6 +92,18 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
           line.menuItemId === action.menuItemId ? { ...line, notes: action.notes } : line,
         ),
       };
+    case "setWeight":
+      return {
+        lines: state.lines.map((line) =>
+          line.menuItemId === action.menuItemId && line.weightGrams !== null
+            ? {
+                ...line,
+                weightGrams: Math.max(0, action.weightGrams),
+                qty: Math.max(0, action.weightGrams) / (line.priceUnitGrams ?? 1),
+              }
+            : line,
+        ),
+      };
     case "remove":
       return { lines: state.lines.filter((line) => line.menuItemId !== action.menuItemId) };
     case "clear":
@@ -102,7 +122,7 @@ export function cartSubtotal(state: CartState): Decimal {
 }
 
 export function cartItemCount(state: CartState): number {
-  return state.lines.reduce((sum, line) => sum + line.qty, 0);
+  return state.lines.reduce((sum, line) => sum + (line.weightGrams === null ? line.qty : 1), 0);
 }
 
 /** Whether this order will produce a kitchen ticket — mirrors create_order's own check. */

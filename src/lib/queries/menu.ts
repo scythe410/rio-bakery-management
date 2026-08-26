@@ -25,6 +25,8 @@ export type PosMenuItem = {
   image_url: string | null;
   main_category: MenuMainCategory;
   availability_schedule: MenuSchedule;
+  sold_by_weight: boolean;
+  price_unit_grams: number | null;
 };
 
 export type MenuListRow = {
@@ -40,6 +42,8 @@ export type MenuListRow = {
   availability_schedule: MenuSchedule;
   requires_kitchen_prep: boolean;
   tax_category: TaxCategory;
+  sold_by_weight: boolean;
+  price_unit_grams: number | null;
 };
 
 export type MenuItemFilter = {
@@ -78,7 +82,7 @@ export async function getMenuItemsForPos(): Promise<PosMenuItem[]> {
   const { data, error } = await supabase
     .from("menu_items")
     .select(
-      "id, menu_number, name, price, category_id, requires_kitchen_prep, tax_category, image_url, main_category, availability_schedule",
+      "id, menu_number, name, price, category_id, requires_kitchen_prep, tax_category, image_url, main_category, availability_schedule, sold_by_weight, price_unit_grams",
     )
     .eq("available", true)
     .in("availability_schedule", ["all_days", currentMenuSchedule()])
@@ -89,7 +93,7 @@ export async function getMenuItemsForPos(): Promise<PosMenuItem[]> {
 }
 
 const LIST_COLUMNS =
-  "id, menu_number, name, category_id, categories(name), price, image_url, available, main_category, availability_schedule, requires_kitchen_prep, tax_category";
+  "id, menu_number, name, category_id, categories(name), price, image_url, available, main_category, availability_schedule, requires_kitchen_prep, tax_category, sold_by_weight, price_unit_grams";
 
 /** Menu items for the management list, newest catalog controls first. */
 export async function getMenuItems(filter: MenuItemFilter): Promise<MenuListRow[]> {

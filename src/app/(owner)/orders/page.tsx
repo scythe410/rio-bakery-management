@@ -3,6 +3,7 @@ import { getActiveCounters } from "@/lib/queries/counters";
 import { getCurrentProfileContext } from "@/lib/queries/profile";
 import { OrdersShell } from "@/components/orders/OrdersShell";
 import { colomboToday } from "@/lib/dashboard";
+import { getMenuItemsForPos } from "@/lib/queries/menu";
 
 type OrdersPageProps = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -29,12 +30,13 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
     search: firstValue(params.search),
   };
 
-  const [orders, itemsSold, sources, counters, context] = await Promise.all([
+  const [orders, itemsSold, sources, counters, context, menuItems] = await Promise.all([
     getOrders(filter),
     getItemsSold(filter),
     getOrderSources(),
     getActiveCounters(),
     getCurrentProfileContext(),
+    getMenuItemsForPos(),
   ]);
 
   const canVoid = context?.profile.role === "owner" || context?.profile.role === "manager";
@@ -49,6 +51,7 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
       canVoid={canVoid}
       counterId={context?.profile.counter_id ?? null}
       maxDate={colomboToday()}
+      menuItems={menuItems}
     />
   );
 }

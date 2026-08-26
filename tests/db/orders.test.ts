@@ -4,6 +4,7 @@ import {
   BUSINESS_ID,
   createOrder,
   inventoryQtyMap,
+  menuItemId,
   setActor,
   userId,
   withRollback,
@@ -57,6 +58,68 @@ describe("create_order — pricing & snapshots", () => {
       expect(Number(oi.rows[0].unit_price)).toBe(item.price);
       expect(oi.rows[0].requires_kitchen_prep).toBe(item.requiresKitchenPrep);
       expect(oi.rows[0].tax_category).toBe(item.taxCategory);
+    });
+  });
+
+  it("prices loose-weight cake from grams and ignores a client qty", async () => {
+    await withRollback(async (c) => {
+      await setActor(c, await userId(c, OWNER));
+      const butterCake = await menuItemId(c, "Butter Cake");
+      const res = await createOrder(c, {
+        items: [{ menu_item_id: butterCake, qty: 999, weight_grams: 500 }],
+      });
+
+      expect(Number(res.subtotal)).toBe(600);
+      const line = await c.query(
+        "select qty, unit_price, line_total, quantity_label_snapshot from public.order_items where order_id = $1",
+        [res.order_id],
+      );
+      expect(Number(line.rows[0].qty)).toBe(0.5);
+      expect(Number(line.rows[0].unit_price)).toBe(1200);
+      expect(Number(line.rows[0].line_total)).toBe(600);
+      expect(line.rows[0].quantity_label_snapshot).toBe("500 g");
+    });
+  });
+
+  it("rejects fractional quantities for unit-priced items", async () => {
+    await withRollback(async (c) => {
+      await setActor(c, await userId(c, OWNER));
+      const item = await availableMenuItem(c);
+      await expect(
+        createOrder(c, { items: [{ menu_item_id: item.id, qty: 0.5 }] }),
+      ).rejects.toThrow(/invalid quantity or weight/);
+    });
+  });
+});
+
+describe("update_order", () => {
+  it("recalculates a same-day order and records an audit snapshot", async () => {
+    await withRollback(async (c) => {
+      await setActor(c, await userId(c, OWNER));
+      const item = await availableMenuItem(c);
+      const created = await createOrder(c, { items: [{ menu_item_id: item.id, qty: 1 }] });
+
+      const updated = await c.query("select public.update_order($1, $2::jsonb) as res", [
+        created.order_id,
+        JSON.stringify({ items: [{ menu_item_id: item.id, qty: 2 }] }),
+      ]);
+
+      expect(Number(updated.rows[0].res.total)).toBe(item.price * 2);
+      const order = await c.query(
+        "select total, edit_count, updated_at from public.orders where id = $1",
+        [created.order_id],
+      );
+      expect(Number(order.rows[0].total)).toBe(item.price * 2);
+      expect(order.rows[0].edit_count).toBe(1);
+      expect(order.rows[0].updated_at).toBeTruthy();
+
+      const audit = await c.query(
+        "select before_snapshot, after_snapshot from public.order_edits where order_id = $1",
+        [created.order_id],
+      );
+      expect(audit.rows).toHaveLength(1);
+      expect(Number(audit.rows[0].before_snapshot.total)).toBe(item.price);
+      expect(Number(audit.rows[0].after_snapshot.total)).toBe(item.price * 2);
     });
   });
 });

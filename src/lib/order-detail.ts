@@ -20,12 +20,14 @@ export type OrderDetail = {
   counter: { id: string; name: string; kind: CounterKind } | null;
   items: {
     id: string;
+    menuItemId: string | null;
     name: string;
     qty: number;
     unitPrice: number;
     lineTotal: number;
     requiresKitchenPrep: boolean;
     notes: string | null;
+    quantityLabel: string | null;
   }[];
   printJobs: {
     id: string;
@@ -57,7 +59,9 @@ export async function fetchOrderDetail(
 
   const { data: items } = await supabase
     .from("order_items")
-    .select("id, name_snapshot, qty, unit_price, line_total, requires_kitchen_prep, notes")
+    .select(
+      "id, menu_item_id, name_snapshot, qty, quantity_label_snapshot, unit_price, line_total, requires_kitchen_prep, notes",
+    )
     .eq("order_id", orderId)
     .order("name_snapshot");
 
@@ -83,12 +87,14 @@ export async function fetchOrderDetail(
     counter: order.counters,
     items: (items ?? []).map((item) => ({
       id: item.id,
+      menuItemId: item.menu_item_id,
       name: item.name_snapshot,
       qty: item.qty,
       unitPrice: item.unit_price,
       lineTotal: item.line_total,
       requiresKitchenPrep: item.requires_kitchen_prep,
       notes: item.notes,
+      quantityLabel: item.quantity_label_snapshot,
     })),
     printJobs: (printJobs ?? []).map((job) => ({
       id: job.id,

@@ -60,7 +60,8 @@ export function PosScreen({
   }, [menuItems, activeCategoryId, menuType, search]);
 
   function cartQtyFor(menuItemId: string) {
-    return cart.lines.find((line) => line.menuItemId === menuItemId)?.qty ?? 0;
+    const line = cart.lines.find((candidate) => candidate.menuItemId === menuItemId);
+    return line ? (line.weightGrams === null ? line.qty : 1) : 0;
   }
 
   function handleAdd(item: PosMenuItem) {
@@ -70,6 +71,8 @@ export function PosScreen({
       price: item.price,
       mainCategory: item.main_category,
       requiresKitchenPrep: item.requires_kitchen_prep,
+      soldByWeight: item.sold_by_weight,
+      priceUnitGrams: item.price_unit_grams,
     };
     dispatch({ type: "add", item: cartItem });
   }
@@ -92,6 +95,7 @@ export function PosScreen({
         items: cart.lines.map((line) => ({
           menuItemId: line.menuItemId,
           qty: line.qty,
+          weightGrams: line.weightGrams ?? undefined,
           notes: line.notes,
         })),
       });

@@ -70,6 +70,9 @@ export function Cart({
   const [redeemPointsStr, setRedeemPointsStr] = useState("");
   const itemCount = cartItemCount(cart);
   const subtotal = cartSubtotal(cart);
+  const hasInvalidWeight = cart.lines.some(
+    (line) => line.weightGrams !== null && line.weightGrams <= 0,
+  );
 
   // Redemption resets whenever the customer on the order changes — a
   // leftover point count from a previous customer must never carry over.
@@ -316,7 +319,7 @@ export function Cart({
             <Button
               type="button"
               size="lg"
-              disabled={cart.lines.length === 0 || isSubmitting}
+              disabled={cart.lines.length === 0 || hasInvalidWeight || isSubmitting}
               onClick={() => onConfirm(changeToPointsLkr, redeemPoints, cashGivenForOrder)}
             >
               {isSubmitting ? "Placing order…" : "Complete order"}
@@ -350,25 +353,52 @@ function CartLineRow({ line, dispatch }: { line: CartLine; dispatch: Dispatch<Ca
       </div>
 
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => dispatch({ type: "decrement", menuItemId: line.menuItemId })}
-            aria-label={`Decrease ${line.name} quantity`}
-            className="bg-surface text-ink flex size-11 items-center justify-center rounded-full"
-          >
-            <Minus className="size-4" />
-          </button>
-          <span className="text-num text-ink w-6 text-center">{line.qty}</span>
-          <button
-            type="button"
-            onClick={() => dispatch({ type: "increment", menuItemId: line.menuItemId })}
-            aria-label={`Increase ${line.name} quantity`}
-            className="bg-surface text-ink flex size-11 items-center justify-center rounded-full"
-          >
-            <Plus className="size-4" />
-          </button>
-        </div>
+        {line.weightGrams !== null ? (
+          <label className="text-micro text-ink-2 flex items-center gap-2">
+            {t("Weight")}
+            <span className="relative">
+              <input
+                type="number"
+                min="1"
+                step="1"
+                inputMode="decimal"
+                value={line.weightGrams || ""}
+                onChange={(event) =>
+                  dispatch({
+                    type: "setWeight",
+                    menuItemId: line.menuItemId,
+                    weightGrams: Number(event.target.value) || 0,
+                  })
+                }
+                aria-label={`${line.name} weight in grams`}
+                className="rounded-tile border-line bg-surface text-body-sm text-ink h-11 w-28 border px-3 pr-7"
+              />
+              <span className="text-ink-2 pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-xs">
+                {t("g")}
+              </span>
+            </span>
+          </label>
+        ) : (
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => dispatch({ type: "decrement", menuItemId: line.menuItemId })}
+              aria-label={`Decrease ${line.name} quantity`}
+              className="bg-surface text-ink flex size-11 items-center justify-center rounded-full"
+            >
+              <Minus className="size-4" />
+            </button>
+            <span className="text-num text-ink w-6 text-center">{line.qty}</span>
+            <button
+              type="button"
+              onClick={() => dispatch({ type: "increment", menuItemId: line.menuItemId })}
+              aria-label={`Increase ${line.name} quantity`}
+              className="bg-surface text-ink flex size-11 items-center justify-center rounded-full"
+            >
+              <Plus className="size-4" />
+            </button>
+          </div>
+        )}
         <MoneyText amount={cartLineTotal(line)} />
       </div>
 

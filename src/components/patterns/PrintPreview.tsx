@@ -28,6 +28,8 @@ type PreviewItem = {
   unitPrice?: number;
   lineTotal?: number;
   notes: string | null;
+  quantityLabel?: string;
+  priceUnitGrams?: number;
 };
 
 function asRecord(value: Json | null | undefined): Record<string, Json> | null {
@@ -49,6 +51,9 @@ function asItems(value: Json | undefined): PreviewItem[] {
         unitPrice: typeof item.unit_price === "number" ? item.unit_price : undefined,
         lineTotal: typeof item.line_total === "number" ? item.line_total : undefined,
         notes: typeof item.notes === "string" ? item.notes : null,
+        quantityLabel: typeof item.quantity_label === "string" ? item.quantity_label : undefined,
+        priceUnitGrams:
+          typeof item.price_unit_grams === "number" ? item.price_unit_grams : undefined,
       },
     ];
   });
@@ -110,8 +115,7 @@ export function PrintPreview({ target, payload, onClose }: PrintPreviewProps) {
     data && typeof data.change_to_points === "number" ? data.change_to_points : 0;
   // Of the change owed, whatever wasn't credited to loyalty points is handed
   // back as cash.
-  const cashChange =
-    changeDue !== null ? Math.max(changeDue - changeToPoints, 0) : null;
+  const cashChange = changeDue !== null ? Math.max(changeDue - changeToPoints, 0) : null;
   const orderType =
     data && data.source === "takeaway"
       ? t("Takeaway")
@@ -153,12 +157,23 @@ export function PrintPreview({ target, payload, onClose }: PrintPreviewProps) {
                     <p className="font-semibold text-black">{item.name}</p>
                     {isReceipt && item.unitPrice !== undefined && (
                       <p className="text-xs text-neutral-500">
-                        {item.qty} × {formatLKR(item.unitPrice)}
+                        {item.quantityLabel ? (
+                          <>
+                            {item.quantityLabel} · {formatLKR(item.unitPrice)} /{" "}
+                            {item.priceUnitGrams === 1000
+                              ? t("kg")
+                              : `${item.priceUnitGrams ?? 1000} g`}
+                          </>
+                        ) : (
+                          <>
+                            {item.qty} × {formatLKR(item.unitPrice)}
+                          </>
+                        )}
                       </p>
                     )}
                     {!isReceipt && (
                       <p className="text-xs text-neutral-500">
-                        {t("Qty")} {item.qty}
+                        {t("Qty")} {item.quantityLabel ?? item.qty}
                       </p>
                     )}
                     {item.notes && <p className="text-xs text-neutral-500">{item.notes}</p>}
@@ -231,7 +246,7 @@ export function PrintPreview({ target, payload, onClose }: PrintPreviewProps) {
               <li key={index} className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-body-sm text-ink">
-                    {item.qty} × {item.name}
+                    {item.quantityLabel ?? item.qty} × {item.name}
                   </p>
                   {item.notes && <p className="text-micro text-ink-2">{item.notes}</p>}
                 </div>

@@ -15,6 +15,8 @@ const croissant: CartMenuItem = {
   name: "Butter croissant",
   price: 250,
   requiresKitchenPrep: false,
+  soldByWeight: false,
+  priceUnitGrams: null,
 };
 
 const kottu: CartMenuItem = {
@@ -22,13 +24,33 @@ const kottu: CartMenuItem = {
   name: "Chicken kottu",
   price: 850,
   requiresKitchenPrep: true,
+  soldByWeight: false,
+  priceUnitGrams: null,
+};
+
+const butterCake: CartMenuItem = {
+  id: "butter-cake",
+  name: "Butter Cake",
+  price: 1200,
+  requiresKitchenPrep: false,
+  soldByWeight: true,
+  priceUnitGrams: 1000,
 };
 
 describe("cartReducer", () => {
   it("adds a new line at qty 1", () => {
     const state = cartReducer(initialCartState, { type: "add", item: croissant });
     expect(state.lines).toEqual([
-      { menuItemId: "croissant", name: "Butter croissant", unitPrice: 250, requiresKitchenPrep: false, qty: 1, notes: "" },
+      {
+        menuItemId: "croissant",
+        name: "Butter croissant",
+        unitPrice: 250,
+        requiresKitchenPrep: false,
+        qty: 1,
+        weightGrams: null,
+        priceUnitGrams: null,
+        notes: "",
+      },
     ]);
   });
 
@@ -79,13 +101,43 @@ describe("cartReducer", () => {
     const croissantLine = state.lines.find((line) => line.menuItemId === "croissant");
     expect(croissantLine?.qty).toBe(1);
   });
+
+  it("prices a loose-weight item proportionally from grams", () => {
+    let state = cartReducer(initialCartState, { type: "add", item: butterCake });
+    state = cartReducer(state, {
+      type: "setWeight",
+      menuItemId: butterCake.id,
+      weightGrams: 500,
+    });
+    expect(state.lines[0]).toMatchObject({ weightGrams: 500, qty: 0.5 });
+    expect(cartLineTotal(state.lines[0]).toNumber()).toBe(600);
+    expect(cartItemCount(state)).toBe(1);
+  });
 });
 
 describe("cart totals", () => {
   const twoLineCart: CartState = {
     lines: [
-      { menuItemId: "croissant", name: "Butter croissant", unitPrice: 250, requiresKitchenPrep: false, qty: 3, notes: "" },
-      { menuItemId: "kottu", name: "Chicken kottu", unitPrice: 850, requiresKitchenPrep: true, qty: 2, notes: "" },
+      {
+        menuItemId: "croissant",
+        name: "Butter croissant",
+        unitPrice: 250,
+        requiresKitchenPrep: false,
+        qty: 3,
+        weightGrams: null,
+        priceUnitGrams: null,
+        notes: "",
+      },
+      {
+        menuItemId: "kottu",
+        name: "Chicken kottu",
+        unitPrice: 850,
+        requiresKitchenPrep: true,
+        qty: 2,
+        weightGrams: null,
+        priceUnitGrams: null,
+        notes: "",
+      },
     ],
   };
 
@@ -109,7 +161,16 @@ describe("cart totals", () => {
   it("avoids float drift across many fractional-looking prices", () => {
     const state: CartState = {
       lines: [
-        { menuItemId: "a", name: "A", unitPrice: 0.1, requiresKitchenPrep: false, qty: 3, notes: "" },
+        {
+          menuItemId: "a",
+          name: "A",
+          unitPrice: 0.1,
+          requiresKitchenPrep: false,
+          qty: 3,
+          weightGrams: null,
+          priceUnitGrams: null,
+          notes: "",
+        },
       ],
     };
     // 0.1 * 3 is 0.30000000000000004 in plain JS float math.

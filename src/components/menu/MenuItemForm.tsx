@@ -61,6 +61,8 @@ export function MenuItemForm({
     initial?.requires_kitchen_prep ?? false,
   );
   const [taxCategory, setTaxCategory] = useState<TaxCategory>(initial?.tax_category ?? "standard");
+  const [soldByWeight, setSoldByWeight] = useState(initial?.sold_by_weight ?? false);
+  const [priceUnitGrams, setPriceUnitGrams] = useState(String(initial?.price_unit_grams ?? 1000));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -80,6 +82,8 @@ export function MenuItemForm({
       available,
       requiresKitchenPrep,
       taxCategory,
+      soldByWeight,
+      priceUnitGrams: soldByWeight ? Number(priceUnitGrams) || 1000 : null,
     });
 
     setSubmitting(false);
@@ -208,6 +212,37 @@ export function MenuItemForm({
             ))}
           </select>
         </div>
+      </div>
+
+      <div className="rounded-tile bg-surface-2 flex flex-col gap-3 p-3">
+        <label className="text-body-sm text-ink flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={soldByWeight}
+            onChange={(event) => setSoldByWeight(event.target.checked)}
+          />
+          {t("Sell by loose weight")}
+        </label>
+        {soldByWeight && (
+          <div className="flex flex-col gap-1">
+            <label className={labelClass} htmlFor={`${formId}-price-weight`}>
+              {t("Grams covered by the listed price")}
+            </label>
+            <input
+              id={`${formId}-price-weight`}
+              type="number"
+              min="1"
+              step="1"
+              value={priceUnitGrams}
+              onChange={(event) => setPriceUnitGrams(event.target.value)}
+              className={inputClass}
+              required
+            />
+            <p className="text-micro text-ink-2">
+              {t("Example: enter 1000 when the price is per kilogram.")}
+            </p>
+          </div>
+        )}
       </div>
 
       <ImageUpload businessId={businessId} value={imageUrl} onChange={setImageUrl} />

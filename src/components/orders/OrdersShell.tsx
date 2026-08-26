@@ -9,6 +9,7 @@ import { ItemsSoldPanel } from "./ItemsSoldPanel";
 import type { OrderListRow, OrdersFilter } from "@/lib/queries/orders";
 import type { ItemsSoldRow } from "@/lib/items-sold";
 import type { ActiveCounter } from "@/lib/queries/counters";
+import type { PosMenuItem } from "@/lib/queries/menu";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -23,6 +24,7 @@ type OrdersShellProps = {
   canVoid: boolean;
   counterId: string | null;
   maxDate: string;
+  menuItems: PosMenuItem[];
 };
 
 // ---------------------------------------------------------------------------
@@ -38,6 +40,7 @@ export function OrdersShell({
   canVoid,
   counterId,
   maxDate,
+  menuItems,
 }: OrdersShellProps) {
   const { isPending, updateParams } = useUrlFilters();
 
@@ -206,6 +209,7 @@ export function OrdersShell({
           counters={counters}
           canVoid={canVoid}
           counterId={counterId}
+          menuItems={menuItems}
         />
       </section>
 
