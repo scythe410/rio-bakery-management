@@ -2,7 +2,7 @@
 -- net-profit UI. Keeping the existing owner role preserves every established
 -- RLS policy and SECURITY DEFINER authorization check.
 alter table public.profiles
-  add column profit_display_ratio numeric(3, 2) not null default 1.00
+  add column if not exists profit_display_ratio numeric(3, 2) not null default 1.00
   check (profit_display_ratio >= 0 and profit_display_ratio <= 1);
 
 create or replace function public.handle_new_user()
