@@ -6,7 +6,7 @@ const LOGIN_PATH = "/login";
 // Static dev-only design reference, gated to non-production inside the page
 // itself — no session or business data involved, so it doesn't need the
 // auth gate below.
-const PUBLIC_PATHS = ["/kitchen-sink"];
+const PUBLIC_PATHS = ["/kitchen-sink", "/forgot-password", "/auth/confirm"];
 
 // STEPS.md §07: "staff get Orders / Menu / Inventory. Owner and manager get
 // Dashboard / Orders / Inventory / Finance / More." Counter logins (bakery,
@@ -60,7 +60,9 @@ export async function proxy(request: NextRequest) {
 
   if (
     profile.role === "staff" &&
-    !STAFF_ALLOWED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(prefix + "/"))
+    !STAFF_ALLOWED_PREFIXES.some(
+      (prefix) => pathname === prefix || pathname.startsWith(prefix + "/"),
+    )
   ) {
     const url = request.nextUrl.clone();
     url.pathname = STAFF_LANDING_PATH;
@@ -69,7 +71,9 @@ export async function proxy(request: NextRequest) {
 
   if (
     profile.role === "manager" &&
-    MANAGER_BLOCKED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(prefix + "/"))
+    MANAGER_BLOCKED_PREFIXES.some(
+      (prefix) => pathname === prefix || pathname.startsWith(prefix + "/"),
+    )
   ) {
     const url = request.nextUrl.clone();
     url.pathname = "/finance";

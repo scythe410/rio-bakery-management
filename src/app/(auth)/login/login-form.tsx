@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { signIn, type SignInState } from "@/lib/actions/auth";
@@ -21,6 +22,7 @@ export function LoginForm() {
   const [state, formAction, pending] = useActionState(signIn, initialState);
   const searchParams = useSearchParams();
   const deactivated = searchParams.get("error") === "inactive";
+  const passwordReset = searchParams.get("reset") === "success";
 
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(false);
@@ -31,7 +33,6 @@ export function LoginForm() {
       style={{ fontFamily: "var(--font-outfit, var(--font-sans))" }}
     >
       <div className="mx-auto flex min-h-screen max-w-[1200px] overflow-hidden bg-white lg:rounded-none">
-
         {/* ── Left panel — desktop only ─────────────────────────────────── */}
         <div
           className="relative hidden flex-col justify-between p-8 lg:flex lg:w-[45%]"
@@ -42,7 +43,7 @@ export function LoginForm() {
         >
           {/* Brand mark */}
           <div className="flex items-center gap-3">
-            <div className="grid h-9 w-9 place-items-center rounded-full overflow-hidden bg-white/80 backdrop-blur">
+            <div className="grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-white/80 backdrop-blur">
               <Image
                 src="/brand/logo.webp"
                 alt="Rio Bakers Hut logo"
@@ -59,13 +60,12 @@ export function LoginForm() {
             <div className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-white/70 px-3 py-1 text-xs font-medium backdrop-blur">
               <ChefHat className="h-3 w-3" /> Bakery &amp; Restaurant POS
             </div>
-            <h2 className="max-w-sm text-4xl font-light leading-[1.1] tracking-tight">
-              Everything you need to{" "}
-              <span className="font-semibold">run your kitchen</span>
+            <h2 className="max-w-sm text-4xl leading-[1.1] font-light tracking-tight">
+              Everything you need to <span className="font-semibold">run your kitchen</span>
             </h2>
             <p className="mt-4 max-w-sm text-sm text-neutral-700">
-              Orders, inventory, finance and your full menu — all in one place.
-              Built for the pace of a real bakery.
+              Orders, inventory, finance and your full menu — all in one place. Built for the pace
+              of a real bakery.
             </p>
           </div>
 
@@ -77,9 +77,8 @@ export function LoginForm() {
               </div>
               <div>
                 <p className="text-sm text-neutral-700">
-                  Real-time orders, live inventory tracking, daily finance
-                  summaries — all updating the moment something changes in
-                  your kitchen.
+                  Real-time orders, live inventory tracking, daily finance summaries — all updating
+                  the moment something changes in your kitchen.
                 </p>
                 <p className="mt-2 text-xs font-medium text-neutral-900">
                   Built for bakeries. Runs in the browser.
@@ -90,11 +89,10 @@ export function LoginForm() {
         </div>
 
         {/* ── Right panel — form ────────────────────────────────────────── */}
-        <div className="flex flex-1 flex-col items-center justify-center p-6 md:p-10 bg-white">
+        <div className="flex flex-1 flex-col items-center justify-center bg-white p-6 md:p-10">
           <div className="w-full max-w-[400px]">
-
             {/* Mobile-only brand mark */}
-            <div className="mb-8 mt-4 flex lg:hidden">
+            <div className="mt-4 mb-8 flex lg:hidden">
               <div className="grid h-16 w-16 place-items-center">
                 <Image
                   src="/brand/logo.webp"
@@ -120,6 +118,14 @@ export function LoginForm() {
                 {t("Your account has been deactivated. Contact your manager.")}
               </p>
             )}
+            {passwordReset && (
+              <p
+                role="status"
+                className="mb-4 rounded-2xl bg-green-50 px-4 py-3 text-sm text-green-700"
+              >
+                Your password has been updated. Sign in with your new password.
+              </p>
+            )}
             {state.error && (
               <p role="alert" className="mb-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">
                 {state.error}
@@ -128,7 +134,6 @@ export function LoginForm() {
 
             {/* Form */}
             <form action={formAction} className="space-y-4">
-
               {/* Email */}
               <div className="space-y-1.5">
                 <label htmlFor="email" className="text-xs font-medium text-neutral-700">
@@ -167,7 +172,7 @@ export function LoginForm() {
                   <button
                     type="button"
                     onClick={() => setShowPassword((p) => !p)}
-                    className="shrink-0 text-neutral-500 hover:text-neutral-800 transition-colors"
+                    className="shrink-0 text-neutral-500 transition-colors hover:text-neutral-800"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -193,9 +198,12 @@ export function LoginForm() {
                   </span>
                   Remember me
                 </button>
-                <button type="button" className="text-sm font-medium text-neutral-900 hover:underline">
+                <Link
+                  href="/forgot-password"
+                  className="text-sm font-medium text-neutral-900 hover:underline"
+                >
                   Forgot password?
-                </button>
+                </Link>
               </div>
 
               {/* Submit */}
@@ -204,8 +212,12 @@ export function LoginForm() {
                 disabled={pending}
                 className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full bg-black px-4 py-3 text-sm font-medium text-white transition hover:opacity-90 disabled:opacity-50"
               >
-                {pending ? "Signing in…" : (
-                  <>Sign in <ArrowRight className="h-4 w-4" /></>
+                {pending ? (
+                  "Signing in…"
+                ) : (
+                  <>
+                    Sign in <ArrowRight className="h-4 w-4" />
+                  </>
                 )}
               </button>
             </form>
