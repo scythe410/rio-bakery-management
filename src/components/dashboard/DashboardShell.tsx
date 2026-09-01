@@ -39,7 +39,7 @@ type DashboardShellProps = {
   initialPrintJobs: DashboardPrintJob[];
   initialStockLevels: StockLevel[];
   expensesToday: number;
-  profitDisplayRatio: number;
+  financialDisplayRatio: number;
 };
 
 const PRINT_TARGET_LABELS: Record<string, string> = {
@@ -118,7 +118,7 @@ export function DashboardShell({
   initialPrintJobs,
   initialStockLevels,
   expensesToday,
-  profitDisplayRatio,
+  financialDisplayRatio,
 }: DashboardShellProps) {
   // -------------------------------------------------------------------------
   // Live state — seeded from server, patched via Realtime
@@ -243,9 +243,17 @@ export function DashboardShell({
   const orderList = useMemo(() => [...orders.values()], [orders]);
   const summary = useMemo(() => summariseOrders(orderList), [orderList]);
   const income = useMemo(() => sumCompletedRevenue(orderList), [orderList]);
+  const displayedIncome = useMemo(
+    () => income.mul(financialDisplayRatio),
+    [income, financialDisplayRatio],
+  );
+  const displayedExpenses = useMemo(
+    () => new Decimal(expensesToday).mul(financialDisplayRatio),
+    [expensesToday, financialDisplayRatio],
+  );
   const netProfit = useMemo(
-    () => income.minus(expensesToday).mul(profitDisplayRatio),
-    [income, expensesToday, profitDisplayRatio],
+    () => income.minus(expensesToday).mul(financialDisplayRatio),
+    [income, expensesToday, financialDisplayRatio],
   );
   const orderNumbers = useMemo(
     () => new Map(orderList.map((o) => [o.id, o.orderNumber])),
@@ -311,7 +319,7 @@ export function DashboardShell({
           <div className="mt-3 flex min-w-0 flex-wrap items-baseline gap-1">
             <span className="text-xs font-medium text-neutral-500">LKR</span>
             <span className="text-5xl font-light tracking-tight text-neutral-900 tabular-nums">
-              {formatAmount(income)}
+              {formatAmount(displayedIncome)}
             </span>
           </div>
           <p className="mt-2 text-sm text-neutral-500">
@@ -434,7 +442,9 @@ export function DashboardShell({
                           shrinking the digits (same fix as StatCard's, T2) */}
               <div className="mt-2 flex min-w-0 flex-wrap items-baseline gap-1">
                 <span className="text-xs text-neutral-500">LKR</span>
-                <span className="text-2xl font-light tabular-nums">{formatAmount(income)}</span>
+                <span className="text-2xl font-light tabular-nums">
+                  {formatAmount(displayedIncome)}
+                </span>
               </div>
             </Link>
             {/* Expenses pill */}
@@ -448,7 +458,7 @@ export function DashboardShell({
               <div className="mt-2 flex min-w-0 flex-wrap items-baseline gap-1">
                 <span className="text-xs text-neutral-500">LKR</span>
                 <span className="text-2xl font-light tabular-nums">
-                  {formatAmount(new Decimal(expensesToday))}
+                  {formatAmount(displayedExpenses)}
                 </span>
               </div>
             </Link>

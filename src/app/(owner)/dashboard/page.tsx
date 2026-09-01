@@ -23,7 +23,7 @@ export default async function DashboardPage() {
       initialPrintJobs={printJobs}
       initialStockLevels={stockLevels}
       expensesToday={expensesToday}
-      profitDisplayRatio={profile?.profit_display_ratio ?? 1}
+      financialDisplayRatio={profile?.profit_display_ratio ?? 1}
     />
   );
 }

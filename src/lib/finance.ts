@@ -92,8 +92,8 @@ export function summariseFinance(orders: FinanceOrder[], expenseAmounts: number[
 }
 
 /** Applies an account-specific display rule without changing the underlying ledger totals. */
-export function applyProfitDisplayRatio(netProfit: number, ratio: number): number {
-  return new Decimal(netProfit).mul(ratio).toNumber();
+export function applyFinancialDisplayRatio(amount: number, ratio: number): number {
+  return new Decimal(amount).mul(ratio).toNumber();
 }
 
 export type RevenueByDay = { date: string; revenue: number };

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   buildRevenueByDay,
-  applyProfitDisplayRatio,
+  applyFinancialDisplayRatio,
   getPeriodRange,
   summariseFinance,
   type FinanceOrder,
@@ -92,9 +92,9 @@ describe("summariseFinance", () => {
   });
 });
 
-describe("applyProfitDisplayRatio", () => {
-  it("shows the configured half-share of net profit", () => {
-    expect(applyProfitDisplayRatio(125.5, 0.5)).toBe(62.75);
+describe("applyFinancialDisplayRatio", () => {
+  it("shows the configured half-share of every financial amount", () => {
+    expect(applyFinancialDisplayRatio(125.5, 0.5)).toBe(62.75);
   });
 });
 

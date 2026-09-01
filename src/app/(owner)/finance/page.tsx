@@ -6,7 +6,7 @@ import {
 } from "@/lib/queries/finance";
 import { getCurrentProfile } from "@/lib/queries/profile";
 import {
-  applyProfitDisplayRatio,
+  applyFinancialDisplayRatio,
   buildRevenueByDay,
   getPeriodRange,
   summariseFinance,
@@ -47,18 +47,26 @@ export default async function FinancePage({ searchParams }: FinancePageProps) {
       isManager ? Promise.resolve([]) : getExpenseAmountsForPeriod(range.from, range.to),
       isManager ? getExpenseCategories() : Promise.resolve(undefined),
     ]);
+    const ratio = profile?.profit_display_ratio ?? 1;
     const actualSummary = summariseFinance(orders, expenseAmounts);
     summary = {
       ...actualSummary,
-      netProfit: applyProfitDisplayRatio(
-        actualSummary.netProfit,
-        profile?.profit_display_ratio ?? 1,
-      ),
+      totalIncome: applyFinancialDisplayRatio(actualSummary.totalIncome, ratio),
+      totalExpenses: applyFinancialDisplayRatio(actualSummary.totalExpenses, ratio),
+      netProfit: applyFinancialDisplayRatio(actualSummary.netProfit, ratio),
     };
-    revenueByDay = buildRevenueByDay(orders, range);
+    revenueByDay = buildRevenueByDay(orders, range).map((day) => ({
+      ...day,
+      revenue: applyFinancialDisplayRatio(day.revenue, ratio),
+    }));
     expenseCategories = managerCategories;
   } else if (tab === "expenses") {
-    [expenses, expenseCategories] = await Promise.all([getExpenses(), getExpenseCategories()]);
+    const [actualExpenses, categories] = await Promise.all([getExpenses(), getExpenseCategories()]);
+    expenses = actualExpenses.map((expense) => ({
+      ...expense,
+      amount: applyFinancialDisplayRatio(expense.amount, profile?.profit_display_ratio ?? 1),
+    }));
+    expenseCategories = categories;
   }
 
   return (
