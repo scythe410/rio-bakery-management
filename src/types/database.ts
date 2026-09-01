@@ -791,6 +791,7 @@ export type Database = {
           id: string
           language_pref: string
           name: string | null
+          profit_display_ratio: number
           role: Database["public"]["Enums"]["user_role"]
         }
         Insert: {
@@ -801,6 +802,7 @@ export type Database = {
           id: string
           language_pref?: string
           name?: string | null
+          profit_display_ratio?: number
           role?: Database["public"]["Enums"]["user_role"]
         }
         Update: {
@@ -811,6 +813,7 @@ export type Database = {
           id?: string
           language_pref?: string
           name?: string | null
+          profit_display_ratio?: number
           role?: Database["public"]["Enums"]["user_role"]
         }
         Relationships: [

@@ -1,6 +1,18 @@
-import { getExpenseAmountsForPeriod, getExpenseCategories, getExpenses, getOrdersForPeriod } from "@/lib/queries/finance";
+import {
+  getExpenseAmountsForPeriod,
+  getExpenseCategories,
+  getExpenses,
+  getOrdersForPeriod,
+} from "@/lib/queries/finance";
 import { getCurrentProfile } from "@/lib/queries/profile";
-import { buildRevenueByDay, getPeriodRange, summariseFinance, getFinanceTab, type FinancePeriod } from "@/lib/finance";
+import {
+  applyProfitDisplayRatio,
+  buildRevenueByDay,
+  getPeriodRange,
+  summariseFinance,
+  getFinanceTab,
+  type FinancePeriod,
+} from "@/lib/finance";
 import { FinanceShell } from "@/components/finance/FinanceShell";
 import { colomboToday } from "@/lib/dashboard";
 
@@ -35,7 +47,14 @@ export default async function FinancePage({ searchParams }: FinancePageProps) {
       isManager ? Promise.resolve([]) : getExpenseAmountsForPeriod(range.from, range.to),
       isManager ? getExpenseCategories() : Promise.resolve(undefined),
     ]);
-    summary = summariseFinance(orders, expenseAmounts);
+    const actualSummary = summariseFinance(orders, expenseAmounts);
+    summary = {
+      ...actualSummary,
+      netProfit: applyProfitDisplayRatio(
+        actualSummary.netProfit,
+        profile?.profit_display_ratio ?? 1,
+      ),
+    };
     revenueByDay = buildRevenueByDay(orders, range);
     expenseCategories = managerCategories;
   } else if (tab === "expenses") {

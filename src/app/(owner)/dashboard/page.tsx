@@ -5,12 +5,14 @@ import {
   getTodaysPrintJobs,
 } from "@/lib/queries/dashboard";
 import { getStockLevels } from "@/lib/queries/inventory";
+import { getCurrentProfile } from "@/lib/queries/profile";
 
 export default async function DashboardPage() {
-  const [orders, expensesToday, stockLevels] = await Promise.all([
+  const [orders, expensesToday, stockLevels, profile] = await Promise.all([
     getTodaysOrders(),
     getTodaysExpenseTotal(),
     getStockLevels(),
+    getCurrentProfile(),
   ]);
 
   const printJobs = await getTodaysPrintJobs(orders.map((o) => o.id));
@@ -21,6 +23,7 @@ export default async function DashboardPage() {
       initialPrintJobs={printJobs}
       initialStockLevels={stockLevels}
       expensesToday={expensesToday}
+      profitDisplayRatio={profile?.profit_display_ratio ?? 1}
     />
   );
 }
